@@ -1,153 +1,204 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Nusantara Gold Bank</title>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-
 * { box-sizing: border-box; }
-
 body {
-
   margin: 0;
-
   font-family: Arial, sans-serif;
-
   background: #07152b;
-
   color: white;
-
+  padding: 20px;
 }
-
-header {
-
-  background: #102747;
-
-  padding: 25px;
-
-  text-align: center;
-
-  border-bottom: 2px solid #d5b45c;
-
-}
-
-h1, h2 { color: #e5c46b; }
-
-main {
-
-  max-width: 420px;
-
+.container {
+  max-width: 450px;
   margin: 40px auto;
-
-  padding: 20px;
-
-}
-
-.card {
-
-  background: #102747;
-
+  background: #102442;
   padding: 25px;
-
-  border: 1px solid #d5b45c;
-
-  border-radius: 12px;
-
+  border-radius: 16px;
+  border: 1px solid #c9a54a;
 }
-
+h1 { color: #e5bd59; text-align: center; }
+h2 { text-align: center; }
+p { text-align: center; color: #ddd; }
 input {
-
   width: 100%;
-
   padding: 14px;
-
-  margin: 10px 0;
-
-  border-radius: 6px;
-
+  margin: 8px 0;
+  border: 1px solid #aaa;
+  border-radius: 7px;
+  font-sizepadding: 14px;: 16px;
 }
-
 button {
-
   width: 100%;
-
   padding: 14px;
-
   margin-top: 12px;
-
-  background: #d5b45c;
-
-  color: #07152b;
-
   border: none;
-
-  border-radius: 6px;
-
+  border-radius: 7px;
+  background: #d4af55;
+  color: #07152b;
   font-weight: bold;
-
+  font-size: 16px;
 }
-
-footer {
-
-  text-align: center;
-
-  color: #aaa;
-
-  padding: 20px;
-
-}
-
+.secondary { background: #fff; }
+#message { margin-top: 15px; color: #f4d47c; }
+#dashboard { display: none; }
 </style>
-
 </head>
 
 <body>
 
-<header>
-
+<div class="container">
 <h1>NUSANTARA GOLD BANK</h1>
-
 <p>Banking Without Boundaries</p>
 
-</header>
+<div id="auth">
+<h2>Customer Registration</h2>
 
-<main>
+<input id="name" placeholder="Full name">
+<input id="phone" placeholder="Phone number">
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
 
-<div class="card">
+<button onclick="register()">Create Account</button>
 
-<h2>Welcome Back</h2>
+<hr>
 
-<p>Login to your banking account</p>
+<h2>Customer Login</h2>
+<input id="loginEmail" type="email" placeholder="Email address">
+<input id="loginPassword" type="password" placeholder="Password">
 
-<form onsubmit="event.preventDefault(); alert('Demo only.');">
-
-<input type="email" placeholder="Email Address" required>
-
-<input type="password" placeholder="Password" required>
-
-<button type="submit">LOGIN</button>
-
-</form>
-
-<button onclick="alert('Registration demo coming soon.')">OPEN AN ACCOUNT</button>
-
+<button onclick="login()">Login</button>
 </div>
 
-</main>
+<div id="dashboard">
+<h2>Customer Dashboard</h2>
+<p id="welcome"></p>
+<p>Your profile is connected to Supabase.</p>
+<button onclick="logout()" class="secondary">Logout</button>
+</div>
 
-<footer>
+<p id="message"></p>
+</div>
 
-<p>© 2026 Nusantara Gold Bank</p>
+<script>
+const SUPABASE_URL = "https://pnjqndbfbdfimpoguttx.supabase.co";
 
-</footer>
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+
+const client = supabase.createClient(
+  SUPABASE_URL,"https://pnjqndbfbdfimpoguttx.supabase.co";
+  
+  SUPABASE_KEYsb_publishable_0g-aeDdcXPfqLP3SeqGZWA_QImdpseQ";
+);
+
+function showMessage(message) {
+  document.getElementById("message").textContent = message;
+}
+
+async function saveProfile(user) {
+  const metadata = user.user_metadata || {};
+
+  const { error } = await client
+    .from("customer_profiles")
+    .upsert({
+      id: user.id,
+      full_name: metadata.full_name || "",
+      phone_number: metadata.phone_number || ""
+    });
+
+  if (error) throw error;
+}
+
+async function register() {
+  try {
+    showMessage("Creating your account...");
+
+    const fullName = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!fullName || !phone || !email || !password) {
+      showMessage("Please complete all registration fields.");
+      return;
+    }
+
+    const { data, error } = await client.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          phone_number: phone
+        }
+      }
+    });
+
+    if (error) throw error;
+
+    if (data.session && data.user) {
+      await saveProfile(data.user);
+      showDashboard(data.user);
+    } else {
+      showMessage("Registration received. Check your email to confirm your account, then log in.");
+    }
+
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+async function login() {
+  try {
+    showMessage("Logging in...");
+
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+
+    const { data, error } = await client.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    await saveProfile(data.user);
+    showDashboard(data.user);
+
+  } catch (error) {
+    showMessage(error.message);
+  }
+}
+
+function showDashboard(user) {
+  document.getElementById("auth").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+
+  const name = user.user_metadata?.full_name || user.email;
+  document.getElementById("welcome").textContent = "Welcome, " + name;
+  showMessage("You are logged in.");
+}
+
+async function logout() {
+  const { error } = await client.auth.signOut();
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("auth").style.display = "block";
+  showMessage("You have logged out.");
+}
+</script>
 
 </body>
-
 </html>
